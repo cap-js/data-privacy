@@ -4,6 +4,7 @@ cds._dpi.log = function log(module, options) {
   return cds.log(module, options);
 };
 const { exposeCompositionsWithRewrites } = require("../../lib/csn-enhancements/shared/compositionsRewrite");
+const { assignInformationAnnotations } = require("../../lib/csn-enhancements/information/enhanceAnnotations");
 
 describe("@Common.SemanticKey CSN forms", () => {
   const makeModel = (semanticKeyAnnotation) => ({
@@ -78,5 +79,35 @@ describe("@Common.SemanticKey CSN forms", () => {
       cols.some((c) => c.as === "backlink_Items_OrderNo");
     expect(hasSemanticKeyCol(enumColumns)).toBe(true);
     expect(hasSemanticKeyCol(refColumns)).toBe(true);
+  });
+});
+
+describe("@Common.SemanticKey in enhanceAnnotations LineItem generation", () => {
+  const makeEntity = (semanticKeyAnnotation) => ({
+    "@PersonalData.EntitySemantics": "DataSubject",
+    "@PersonalData.DataSubjectRole": "Customer",
+    "@Common.SemanticKey": semanticKeyAnnotation,
+    elements: {
+      ID: { key: true, type: "cds.UUID" },
+      name: { type: "cds.String", "@PersonalData.IsPotentiallyPersonal": true },
+      address_street: { type: "cds.String" }
+    }
+  });
+
+  test("single-segment ref {ref: ['name']} produces LineItem for 'name'", () => {
+    const entity = makeEntity([{ ref: ["name"] }]);
+    const result = assignInformationAnnotations(entity);
+    const lineItem = result["@UI.LineItem"];
+    expect(lineItem).toBeTruthy();
+    expect(lineItem.some((item) => item?.Value?.["="] === "name")).toBe(true);
+  });
+
+  test("multi-segment ref {ref: ['address', 'street']} produces LineItem for 'address.street', not 'address'", () => {
+    const entity = makeEntity([{ ref: ["address", "street"] }]);
+    const result = assignInformationAnnotations(entity);
+    const lineItem = result["@UI.LineItem"];
+    expect(lineItem).toBeTruthy();
+    expect(lineItem.some((item) => item?.Value?.["="] === "address.street")).toBe(true);
+    expect(lineItem.some((item) => item?.Value?.["="] === "address")).toBe(false);
   });
 });
