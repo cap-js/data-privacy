@@ -220,7 +220,7 @@ module.exports = class TableHeaderBlockingService extends require("./DPIRetentio
         SELECT.one.from(iLMObject).where(whereCondition).columns("count(1) as amt")
       );
       try {
-        await this.run(DELETE.from(iLMObject).where(whereCondition));
+        await this.delete(iLMObject).where(whereCondition);
         LOG.debug(
           `Deleted ${amt} ${iLMObject} for the data subject role ${dataSubjectRole} as they reached end of blocking`
         );
@@ -317,7 +317,7 @@ module.exports = class TableHeaderBlockingService extends require("./DPIRetentio
           );
         } else {
           try {
-            await this.run(DELETE.from(singleEntity).where(where));
+            await this.delete(singleEntity).where(where);
             LOG.debug(
               `Where clause for deleting ${singleEntity.name}`,
               where,
@@ -371,9 +371,10 @@ module.exports = class TableHeaderBlockingService extends require("./DPIRetentio
         for (const entityName in this.definition._dpi.iLMObjects) {
           const entity = this.entities[entityName];
           if (entity && entity["@PersonalData.EntitySemantics"] === "Other") {
-            if (!dataSubjectEntity._dpi.dataSubjectIdReference) continue;
+            const entityDSIDRef = entity._dpi.dataSubjectIdReference;
+            if (!entityDSIDRef) continue;
             const where = [];
-            where.push({ ref: [dataSubjectEntity._dpi.dataSubjectIdReference] }, "=", {
+            where.push({ ref: [entityDSIDRef] }, "=", {
               val: dataSubjectID
             });
             //For dynamic data subject role - then it is a path.
@@ -419,7 +420,7 @@ module.exports = class TableHeaderBlockingService extends require("./DPIRetentio
           );
           records += amt;
           innerRecords = amt;
-          await this.run(DELETE.from(dataSubjectEntity).where(where));
+          await this.delete(dataSubjectEntity).where(where);
           LOG.debug(
             `Destroyed ${innerRecords} data subjects, with ${dataSubjectIDsToDestroy.length} data subject IDs being provided.`
           );

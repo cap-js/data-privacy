@@ -480,6 +480,54 @@ describe("data subject deletion", () => {
       expect(blockingAfter.length).toEqual(0);
     });
 
+    test("dataSubjectsILMObjectInstancesDestroying cascade-deletes ILM Object composition children", async () => {
+      const bookshopEntities = cds.entities("sap.capire.bookshop");
+      const { Marketing } = bookshopEntities;
+      const MarketingCampaigns = bookshopEntities["Marketing.Campaigns"];
+
+      await POST(
+        "/dpp/retention/dataSubjectILMObjectInstanceBlocking",
+        {
+          applicationName: "bookshop-retention",
+          iLMObjectName: "Marketing",
+          dataSubjectRoleName: "Customer",
+          dataSubjectId: customerData.customerId,
+          maxDeletionDate: "2020-04-04T22:00:00"
+        },
+        { auth: DPI_Service }
+      );
+
+      const marketingBefore = await runWithPrivileged(() =>
+        cds.run(SELECT.from(Marketing).where({ ID: customerData.marketingId }))
+      );
+      expect(marketingBefore.length).toEqual(1);
+
+      const campaignsBefore = await runWithPrivileged(() =>
+        cds.run(SELECT.from(MarketingCampaigns).where({ up__ID: customerData.marketingId }))
+      );
+      expect(campaignsBefore.length).toEqual(1);
+
+      await POST(
+        "/dpp/retention/dataSubjectsILMObjectInstancesDestroying",
+        {
+          applicationName: "bookshop-retention",
+          iLMObjectName: "Marketing",
+          dataSubjectRoleName: "Customer"
+        },
+        { auth: DPI_Service }
+      );
+
+      const marketingAfter = await runWithPrivileged(() =>
+        cds.run(SELECT.from(Marketing).where({ ID: customerData.marketingId }))
+      );
+      expect(marketingAfter.length).toEqual(0);
+
+      const campaignsAfter = await runWithPrivileged(() =>
+        cds.run(SELECT.from(MarketingCampaigns).where({ up__ID: customerData.marketingId }))
+      );
+      expect(campaignsAfter.length).toEqual(0);
+    });
+
     test("dataSubjectsILMObjectInstancesDestroying not destroyed if deletion date in future", async () => {
       const { Orders } = cds.entities("sap.capire.bookshop");
       const maxDeletionDate = new Date();
@@ -617,6 +665,8 @@ describe("data subject deletion", () => {
         Orders,
         Marketing,
         Customers,
+        CustomerPostalAddress,
+        CustomerBillingData,
         ILMObjectWithStaticBlockingDisabled,
         ILMObjectWithEDMJSONBlockingEnabled,
         ILMObjectWithCustomName
@@ -648,6 +698,16 @@ describe("data subject deletion", () => {
         ID: customerData.customerId
       });
       expect(customers.length).toEqual(0);
+
+      const postalAddresses = await SELECT.from(CustomerPostalAddress).where({
+        ID: customerData.customerPostalAddressId
+      });
+      expect(postalAddresses.length).toEqual(0);
+
+      const billingData = await SELECT.from(CustomerBillingData).where({
+        ID: customerData.customerBillingDataId
+      });
+      expect(billingData.length).toEqual(0);
     });
 
     test("dataSubjectBlocking called twice does not return 404", async () => {
@@ -849,6 +909,15 @@ describe("data subject deletion", () => {
 
     test("dataSubjectsDestroying does destroy if end of retention reached with custom destruction date", async () => {
       const { Employees } = cds.entities("sap.capire.bookshop");
+      // ILM Objects must be cleared before a DataSubject can be destroyed —
+      // the active records check now correctly uses each ILM Object's own DataSubjectID field.
+      const RetentionSrv = await cds.connect.to("sap.ilm.RetentionService");
+      const iLMObjects = RetentionSrv.definition._dpi.iLMObjectsForRole("Employee");
+      for (const iLMObject of Object.values(iLMObjects)) {
+        await DELETE.from(iLMObject).where({
+          [_getDataSubjectIDField(iLMObject.elements)]: employeeData.employeeId
+        });
+      }
       await UPDATE.entity(Employees)
         .where({ ID: employeeData.employeeId })
         .set({
@@ -873,7 +942,17 @@ describe("data subject deletion", () => {
     });
 
     test("dataSubjectsDestroying does destroy if end of retention reached", async () => {
-      const { Customers } = cds.entities("sap.capire.bookshop");
+      const { Customers, CustomerPostalAddress, CustomerBillingData } =
+        cds.entities("sap.capire.bookshop");
+      // ILM Objects must be cleared before a DataSubject can be destroyed —
+      // the active records check now correctly uses each ILM Object's own DataSubjectID field.
+      const RetentionSrv = await cds.connect.to("sap.ilm.RetentionService");
+      const iLMObjects = RetentionSrv.definition._dpi.iLMObjectsForRole("Customer");
+      for (const iLMObject of Object.values(iLMObjects)) {
+        await DELETE.from(iLMObject).where({
+          [_getDataSubjectIDField(iLMObject.elements)]: customerData.customerId
+        });
+      }
       await UPDATE.entity(Customers)
         .where({ ID: customerData.customerId })
         .set({
@@ -895,6 +974,16 @@ describe("data subject deletion", () => {
         ID: customerData.customerId
       });
       expect(customerAfterBlocking.length).toEqual(0);
+
+      const postalAddresses = await SELECT.from(CustomerPostalAddress).where({
+        ID: customerData.customerPostalAddressId
+      });
+      expect(postalAddresses.length).toEqual(0);
+
+      const billingData = await SELECT.from(CustomerBillingData).where({
+        ID: customerData.customerBillingDataId
+      });
+      expect(billingData.length).toEqual(0);
     });
   });
 
