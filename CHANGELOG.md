@@ -4,11 +4,13 @@
 - The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - This project adheres to [Semantic Versioning](https://semver.org/).
 
-## Version 0.7.1 - 2026-11-04
+## Version 0.7.1 - 2026-12-01
 
 ### Fixed
 
 - Fixed an issue in `dataSubjectsDestroying` where the active records check used the DataSubject entity's own DataSubjectID field name when querying ILM Object tables, causing the check to always return false. As a result, DataSubjects were incorrectly destroyed even when related ILM Object records still existed. For composition-based ILM Objects (e.g. a child entity composed under the DataSubject), this led to a foreign key constraint violation on HANA. The fix uses each ILM Object's own DataSubjectID field, consistent with the approach in `dataSubjectBlocking`.
+- Fixed `dataSubjectBlocking`, `dataSubjectsILMObjectInstancesDestroying`, and `dataSubjectsDestroying` to delete records through the CAP service layer (`this.delete(...)`) instead of directly at the database level (`this.run(DELETE...)`). This ensures that CAP's composition cascade logic runs, so child entities of compositions are deleted before their parents — preventing foreign key constraint violations on databases that enforce referential integrity (e.g. HANA).
+- Fixed a startup crash (`TypeError: Cannot read properties of undefined (reading 'split')`) in `compositionsRewrite.js` and `enhanceAnnotations.js` when an entity carries `@Common.SemanticKey` entries in the query-reference CSN form `{ref: ['field']}` — as produced by imported external OData services — rather than the enum form `{'=': 'field'}` generated from CDL. Both forms are now handled, so apps using reused or imported models with this annotation no longer fail to start.
 
 ## Version 0.7.0 - 2026-10-28
 

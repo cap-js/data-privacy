@@ -18,6 +18,7 @@ async function runWithPrivileged(fn) {
  * Returns an object with all generated IDs.
  */
 async function createCustomerTestData() {
+  const bookshopEntities = cds.entities("sap.capire.bookshop");
   const {
     Customers,
     CustomerPostalAddress,
@@ -32,7 +33,8 @@ async function createCustomerTestData() {
     ILMObjectWithStaticBlockingDisabled,
     ILMObjectWithEDMJSONBlockingEnabled,
     ILMObjectWithCustomName
-  } = cds.entities("sap.capire.bookshop");
+  } = bookshopEntities;
+  const MarketingCampaigns = bookshopEntities["Marketing.Campaigns"];
 
   const customerId = cds.utils.uuid();
   const orderId = cds.utils.uuid();
@@ -49,6 +51,7 @@ async function createCustomerTestData() {
   const ilmStaticBlockingDisabledId = cds.utils.uuid();
   const ilmEDMJSONBlockingEnabledId = cds.utils.uuid();
   const ilmCustomNameId = cds.utils.uuid();
+  const marketingCampaignId = cds.utils.uuid();
 
   const now = new Date().toISOString();
   const email = `test-${customerId.substring(0, 8)}@test.com`;
@@ -179,6 +182,15 @@ async function createCustomerTestData() {
       legalEntity_title: "SAP Ltd"
     });
 
+    // Marketing.Campaigns (composition child of Marketing)
+    await INSERT.into(MarketingCampaigns).entries({
+      ID: marketingCampaignId,
+      up__ID: marketingId,
+      name: "Test Campaign",
+      channel: "Email",
+      budget: 1000.0
+    });
+
     // ILMObjectWithStaticBlockingDisabled
     await INSERT.into(ILMObjectWithStaticBlockingDisabled).entries({
       ID: ilmStaticBlockingDisabledId,
@@ -222,6 +234,7 @@ async function createCustomerTestData() {
     customerPostalAddressId,
     customerBillingDataId,
     marketingId,
+    marketingCampaignId,
     ilmStaticBlockingDisabledId,
     ilmEDMJSONBlockingEnabledId,
     ilmCustomNameId,
