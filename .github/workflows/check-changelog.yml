@@ -13,6 +13,10 @@ jobs:
     name: Check Changelog Action
     runs-on: ubuntu-latest
     steps:
-      - uses: tarides/changelog-check-action@0189fc7eedec3ef3e9648c713908f6f2a6e99057 # v3
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          changelog: CHANGELOG.md
+          fetch-depth: 0
+      - name: Check CHANGELOG.md was updated
+        run: |
+          git diff --name-only origin/main...HEAD | grep -q "^CHANGELOG.md$" \
+            || { echo "CHANGELOG.md was not updated"; exit 1; }
