@@ -1,7 +1,4 @@
-using {
-  sap.ilm.blocking,
-  sap.ilm.destruction
-} from '../db/dpi';
+using {sap.ilm.blocking, sap.ilm.destruction} from '../db/dpi';
 
 @requires: 'DataRetentionManagerUser'
 @protocol: 'rest'
