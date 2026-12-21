@@ -124,6 +124,26 @@ describe("data subject deletion", () => {
       expect(data.error.code).toEqual("ORG_ATTRIBUTE_NOT_EXISTING");
     });
 
+    test("dataSubjectLatestRetentionStartDates returns 400 for unknown referenceDateName", async () => {
+      const { status, data } = await POST(
+        "/dpp/retention/dataSubjectLatestRetentionStartDates",
+        {
+          applicationName: "bookshop-retention",
+          iLMObjectName: "Orders",
+          dataSubjectRoleName: "Customer",
+          dataSubjectId: customerData.customerId,
+          organizationAttributeName: "sap.capire.bookshop.LegalEntities",
+          organizationAttributeValue: "SAP Ltd",
+          referenceDateName: "nonExistentField",
+          retentionSet: [{ retentionSetId: "ABC", conditionSet: [] }]
+        },
+        { auth: DPI_Service }
+      );
+
+      expect(status).toEqual(400);
+      expect(data.error.code).toEqual("REFERENCE_DATE_NOT_EXISTING");
+    });
+
     test("dataSubjectLatestRetentionStartDates does not crash with made up org attribute", async () => {
       const { status, data } = await POST(
         "/dpp/retention/dataSubjectLatestRetentionStartDates",

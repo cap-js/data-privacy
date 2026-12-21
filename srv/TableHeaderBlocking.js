@@ -99,7 +99,12 @@ module.exports = class TableHeaderBlockingService extends require("./DPIRetentio
         retentionSet
       );
 
-      const referenceDate = referenceDateName ?? iLMObject._dpi.endOfBusinessReference;
+      const referenceDate = referenceDateName
+        ? (iLMObject._dpi.elementByVHId(referenceDateName) ?? referenceDateName)
+        : iLMObject._dpi.endOfBusinessReference;
+      if (!iLMObject.elements[referenceDate]) {
+        return req.error({ code: "REFERENCE_DATE_NOT_EXISTING", status: 400 });
+      }
       const orgAttribute =
         iLMObject._dpi.elementByVHId(organizationAttributeName) ??
         iLMObject._dpi.orgAttributeReference;
@@ -124,7 +129,9 @@ module.exports = class TableHeaderBlockingService extends require("./DPIRetentio
           });
         }
         queries.push(
-          SELECT.from(iLMObject).where(where).columns(`max(${referenceDate}) as retentionStartDate`)
+          SELECT.from(iLMObject)
+            .where(where)
+            .columns({ func: "max", args: [{ ref: [referenceDate] }], as: "retentionStartDate" })
         );
       }
 
