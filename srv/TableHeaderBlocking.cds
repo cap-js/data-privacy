@@ -1,8 +1,5 @@
 using sap.ilm.RetentionService from './DPIRetention';
-using {
-  sap.ilm.Condition,
-  sap.ilm.ReferenceDate
-} from '../db/dpi';
+using {sap.ilm.Condition, sap.ilm.ReferenceDate} from '../db/dpi';
 
 @impl: './TableHeaderBlocking.js'
 extend service sap.ilm.RetentionService with {

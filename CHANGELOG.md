@@ -4,6 +4,13 @@
 - The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - This project adheres to [Semantic Versioning](https://semver.org/).
 
+## Version 0.7.1 - 2026-12-21
+
+### Fixed
+
+- Fixed a startup crash when `@Common.SemanticKey` entries use the reference form (compiled as `{ref: [...]}` in CSN) — the plugin now handles both equality and reference forms and skips malformed entries
+- Fixed CQL injection via unvalidated `referenceDateName` in `dataSubjectLatestRetentionStartDates`: the field is now validated against `iLMObject.elements` before use, and the aggregate column is built with structured CQN instead of string interpolation
+
 ## Version 0.7.0 - 2026-10-28
 
 ### Added
